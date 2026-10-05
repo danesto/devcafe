@@ -9,7 +9,7 @@ export function useTrayMenu() {
     let cancelled = false;
 
     (async () => {
-      const m = await Menu.new({
+      const newMenu = await Menu.new({
         items: [
           {
             id: "quit",
@@ -19,10 +19,10 @@ export function useTrayMenu() {
       });
 
       if (cancelled) {
-        m.close();
+        newMenu.close();
       } else {
-        created = m;
-        setMenu(m);
+        created = newMenu;
+        setMenu(newMenu);
       }
     })();
 

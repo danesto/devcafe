@@ -23,7 +23,7 @@ export function useTray(serversRunning: boolean) {
     let cancelled = false;
 
     (async () => {
-      const t = await TrayIcon.new({
+      const newTray = await TrayIcon.new({
         icon: await loadIcon(idleIconUrl),
         iconAsTemplate: true,
         tooltip: "See what's brewing...",
@@ -40,7 +40,9 @@ export function useTray(serversRunning: boolean) {
 
           const window = getCurrentWindow();
 
-          if (await window.isVisible()) return window.hide();
+          if (await window.isVisible()) {
+            return window.hide();
+          }
           const { width } = await window.outerSize();
 
           // e.rect is the tray icon's screen rect; centre the panel under it
@@ -56,11 +58,11 @@ export function useTray(serversRunning: boolean) {
       });
 
       if (cancelled) {
-        t.close();
+        newTray.close();
       } else {
-        await t.setIconAsTemplate(true);
-        created = t;
-        setTray(t);
+        await newTray.setIconAsTemplate(true);
+        created = newTray;
+        setTray(newTray);
       }
     })();
 
@@ -72,12 +74,16 @@ export function useTray(serversRunning: boolean) {
 
   // Show the steaming cup while dev servers are running; the plain cup when idle.
   useEffect(() => {
-    if (!tray) return;
+    if (!tray) {
+      return;
+    }
 
     let cancelled = false;
 
     loadIcon(serversRunning ? steamIconUrl : idleIconUrl).then((icon) => {
-      if (!cancelled) setTemplateIcon(tray, icon);
+      if (!cancelled) {
+        setTemplateIcon(tray, icon);
+      }
     });
 
     return () => {

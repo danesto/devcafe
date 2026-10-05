@@ -1,54 +1,98 @@
-import { useEffect, useState, useTransition } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
-import { useTrayMenu } from "./features/menu/use-menu";
-import { useTray } from "./features/tray/use-tray";
+import { CircleStop } from "lucide-react";
+import { useEffect } from "react";
+import { IconButton } from "@/components/icon-button";
+import { AppFooter } from "@/components/layout/app-footer";
+import { AppHeader } from "@/components/layout/app-header";
+import {
+  PopoverBody,
+  PopoverLayout,
+  PopoverSection,
+} from "@/components/layout/popover-layout";
+import { Separator } from "@/components/ui/separator";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useTrayMenu } from "@/features/menu/use-menu";
+import { ServersEmpty } from "@/features/servers/components/servers-empty";
+import { useListeningPorts } from "@/features/servers/use-listening-ports";
+import { useTray } from "@/features/tray/use-tray";
 
 function App() {
-  const [serversRunning, setServersRunning] = useState(false);
-  const tray = useTray(serversRunning);
+  const { ports, error, killingPids, rescan, killProcess } =
+    useListeningPorts();
+  // System processes (AirPlay, VS Code helpers, ...) are never shown.
+  const visiblePorts = ports.filter((port) => port.kind !== "system");
+  const serverCount = visiblePorts.length;
+
+  console.log("ports", ports);
+
+  const tray = useTray(serverCount > 0);
   const menu = useTrayMenu();
 
   // Both are created asynchronously, so attach the menu once both exist.
   useEffect(() => {
-    if (tray && menu) tray.setMenu(menu);
+    if (tray && menu) {
+      tray.setMenu(menu);
+    }
   }, [tray, menu]);
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    <TooltipProvider>
+      <PopoverLayout>
+        <AppHeader
+          serverCount={serverCount}
+          onRescan={rescan}
+          onOpenSettings={() => {}}
+        />
+        <Separator className="mx-3 data-[orientation=horizontal]:w-auto" />
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+        {serverCount === 0 ? (
+          <div className="min-h-0 flex-1">
+            <ServersEmpty onRescan={rescan} />
+          </div>
+        ) : (
+          <PopoverBody>
+            <PopoverSection title={`Running · ${serverCount}`} />
+            {/* TODO: temporary plain list until the real server rows are built */}
+            <ul className="px-2.5 text-xs">
+              {visiblePorts.map((port) => (
+                <li
+                  key={`${port.pid}-${port.port}`}
+                  className="flex items-center gap-2 py-0.5 data-[killing=true]:opacity-45"
+                  data-killing={killingPids.has(port.pid)}
+                >
+                  <span className="font-medium">{port.label}</span>
+                  <span className="flex-1 truncate text-muted-foreground">
+                    {port.command}
+                  </span>
+                  <span className="text-tertiary-foreground">{port.kind}</span>
+                  <span className="font-mono">{port.port}</span>
+                  {port.kind === "container" ? (
+                    // Not `disabled`: disabled buttons get no hover, so the tooltip would never show.
+                    <IconButton
+                      label="Stop containers from Docker — killing this quits Docker itself"
+                      aria-disabled
+                      className="opacity-40 hover:bg-transparent"
+                    >
+                      <CircleStop />
+                    </IconButton>
+                  ) : (
+                    <IconButton
+                      label="Kill"
+                      tone="destructive"
+                      disabled={killingPids.has(port.pid)}
+                      onClick={() => killProcess(port.pid)}
+                    >
+                      <CircleStop />
+                    </IconButton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </PopoverBody>
+        )}
 
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-        }}
-      >
-        <input id="greet-input" placeholder="Enter a name..." />
-        <button type="submit">Greet</button>
-      </form>
-
-      {/* Temporary: fake the "dev servers running" state until scanning exists */}
-      <button onClick={() => setServersRunning((r) => !r)}>
-        {serversRunning
-          ? "Stop brewing (idle)"
-          : "Start brewing (servers running)"}
-      </button>
-    </main>
+        <AppFooter status={error ?? "Scanned just now"} />
+      </PopoverLayout>
+    </TooltipProvider>
   );
 }
 

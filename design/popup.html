@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DevCafe Popover</title>
+<style>
+  /* ---------- page chrome (not part of the design) ---------- */
+  :root {
+    --page-bg: #0d0d0f;
+    --page-fg: #e7e7ea;
+    --page-muted: #8b8b93;
+    --page-line: #26262b;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --page-bg: #f4f4f6; --page-fg: #18181b; --page-muted: #6b6b73; --page-line: #e2e2e6; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-fg);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1240px; margin: 0 auto; padding: 48px 16px 80px; }
+  .page > header h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .page > header p { margin: 0; color: var(--page-muted); max-width: 640px; }
+  h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--page-muted); margin: 56px 0 18px; font-weight: 600; }
+
+  .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 28px; }
+  .frame-wrap figcaption { margin-top: 12px; font-size: 13px; color: var(--page-muted); }
+  .frame-wrap figcaption b { color: var(--page-fg); font-weight: 600; }
+  figure { margin: 0; }
+
+  /* fake desktop so the glass reads as glass */
+  .desktop {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    padding: 0 0 22px;
+    display: flex; flex-direction: column; align-items: flex-end;
+    min-height: 560px;
+  }
+  .desktop.dark  { background: radial-gradient(120% 90% at 10% 0%, #5b3a86 0%, transparent 55%), radial-gradient(90% 80% at 100% 100%, #b4532a 0%, transparent 60%), #141019; }
+  .desktop.light { background: radial-gradient(120% 90% at 10% 0%, #9ec5ff 0%, transparent 55%), radial-gradient(90% 80% at 100% 100%, #ffc59e 0%, transparent 60%), #e9e6f2; }
+  .menubar {
+    align-self: stretch; height: 26px; display: flex; align-items: center; justify-content: flex-end; gap: 14px;
+    padding: 0 12px; font-size: 12.5px; font-weight: 500;
+  }
+  .dark  .menubar { background: rgba(20,20,24,.55); color: #fff; backdrop-filter: blur(20px); }
+  .light .menubar { background: rgba(255,255,255,.5); color: #000; backdrop-filter: blur(20px); }
+  .menubar .extra { width: 28px; height: 20px; display: grid; place-items: center; border-radius: 5px; }
+  .menubar .extra.on { background: rgba(127,127,127,.35); }
+  .menubar svg { width: 17px; height: 17px; }
+  .dim { opacity: .55; }
+
+  /* ---------- design tokens (shadcn-style CSS vars) ---------- */
+  .pop.t-dark {
+    --glass: rgba(32, 32, 36, .62);
+    --border: rgba(255,255,255,.10);
+    --fg: #f4f4f5;
+    --muted-fg: rgba(235,235,245,.55);
+    --subtle-fg: rgba(235,235,245,.35);
+    --accent: rgba(255,255,255,.07);
+    --accent-strong: rgba(255,255,255,.12);
+    --separator: rgba(255,255,255,.08);
+    --success: #30d158;
+    --destructive: #ff453a;
+    --destructive-bg: rgba(255,69,58,.14);
+    --kbd-bg: rgba(255,255,255,.08);
+  }
+  .pop.t-light {
+    --glass: rgba(246, 246, 248, .66);
+    --border: rgba(0,0,0,.10);
+    --fg: #1d1d1f;
+    --muted-fg: rgba(60,60,67,.62);
+    --subtle-fg: rgba(60,60,67,.38);
+    --accent: rgba(0,0,0,.045);
+    --accent-strong: rgba(0,0,0,.08);
+    --separator: rgba(0,0,0,.07);
+    --success: #28a745;
+    --destructive: #e5352b;
+    --destructive-bg: rgba(229,53,43,.10);
+    --kbd-bg: rgba(0,0,0,.06);
+  }
+
+  /* ---------- the popover ---------- */
+  .pop {
+    width: 360px; height: 480px; margin: 6px 10px 0 0;
+    border-radius: 12px;
+    background: var(--glass);
+    backdrop-filter: blur(40px) saturate(180%);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    border: .5px solid var(--border);
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.25), 0 18px 50px rgba(0,0,0,.35);
+    color: var(--fg);
+    font: 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .p-head { display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px 16px; }
+  .p-head .logo { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-strong); }
+  .p-head .logo svg { width: 20px; height: 20px; }
+  .p-head .title { font-weight: 600; font-size: 13px; letter-spacing: -.005em; }
+  .p-head .sub { font-size: 11.5px; color: var(--muted-fg); display: flex; align-items: center; gap: 6px; }
+  .p-head .grow { flex: 1; min-width: 0; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 22%, transparent); }
+  .dot.off { background: var(--subtle-fg); box-shadow: none; }
+
+  .ibtn { width: 26px; height: 26px; border: 0; background: transparent; color: var(--muted-fg); border-radius: 6px; display: grid; place-items: center; cursor: default; padding: 0; }
+  .ibtn:hover { background: var(--accent-strong); color: var(--fg); }
+  .ibtn.danger:hover { background: var(--destructive-bg); color: var(--destructive); }
+
+  .sep { height: .5px; background: var(--separator); margin: 0 12px; }
+
+  .p-section { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 6px; }
+  .p-section .label { font-size: 11px; font-weight: 600; color: var(--subtle-fg); letter-spacing: .02em; }
+  .tbtn { border: 0; background: transparent; font: inherit; font-size: 11.5px; font-weight: 500; color: var(--muted-fg); padding: 3px 7px; border-radius: 5px; cursor: default; }
+  .tbtn:hover { background: var(--destructive-bg); color: var(--destructive); }
+
+  .list { flex: 1; overflow: auto; padding: 0 6px 6px; }
+  .row { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; }
+  .row:hover, .row.is-hover { background: var(--accent); }
+  .fw { width: 28px; height: 28px; border-radius: 7px; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; }
+  .fw.vite { background: linear-gradient(135deg, #41d1ff, #bd34fe); }
+  .fw.next { background: #111; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.25); }
+  .fw.bun  { background: #f9f1e1; color: #3b2a1a; }
+  .fw.sb   { background: #ff4785; }
+  .fw.node { background: #3c873a; }
+  .row .meta { flex: 1; min-width: 0; }
+  .row .name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .name span { color: var(--muted-fg); font-weight: 400; }
+  .row .info { font-size: 11px; color: var(--muted-fg); margin-top: 1px; white-space: nowrap; }
+  .port { font-size: 12px; font-weight: 500; padding: 2px 7px; border-radius: 6px; background: var(--accent-strong); color: var(--fg); }
+  .actions { display: none; gap: 2px; }
+  .row:hover .actions, .row.is-hover .actions { display: flex; }
+  .row:hover .port, .row.is-hover .port { display: none; }
+
+  /* inline kill confirm */
+  .row.confirm { background: var(--destructive-bg); }
+  .row.confirm .name { color: var(--fg); }
+  .btn { height: 24px; padding: 0 10px; border-radius: 6px; border: 0; font: inherit; font-size: 12px; font-weight: 500; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--muted-fg); }
+  .btn.ghost:hover { background: var(--accent-strong); color: var(--fg); }
+  .btn.destructive { background: var(--destructive); color: #fff; }
+  .btn.secondary { background: var(--accent-strong); color: var(--fg); }
+  .row.killing { opacity: .45; }
+  .row.killing .info { color: var(--destructive); }
+
+  .p-foot { display: flex; align-items: center; gap: 8px; padding: 9px 12px 10px 16px; border-top: .5px solid var(--separator); font-size: 11.5px; color: var(--muted-fg); }
+  .p-foot .grow { flex: 1; }
+  kbd { font: 500 10.5px/1 -apple-system, system-ui, sans-serif; padding: 3px 5px; border-radius: 4px; background: var(--kbd-bg); color: var(--muted-fg); }
+
+  .toast {
+    position: absolute; left: 12px; right: 12px; bottom: 48px;
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; border-radius: 9px;
+    background: var(--accent-strong); backdrop-filter: blur(20px); border: .5px solid var(--border);
+    box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: 12px;
+  }
+  .toast .ok { color: var(--success); }
+  .toast .grow { flex: 1; }
+
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 6px; }
+  .empty svg { width: 54px; height: 54px; color: var(--subtle-fg); margin-bottom: 8px; }
+  .empty h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .empty p { margin: 0 0 12px; font-size: 12px; color: var(--muted-fg); max-width: 220px; }
+
+  /* settings */
+  .set { flex: 1; padding: 4px 6px; overflow: auto; }
+  .set .group { margin: 6px 6px 12px; border-radius: 9px; background: var(--accent); }
+  .set .item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; min-height: 38px; }
+  .set .item + .item { border-top: .5px solid var(--separator); }
+  .set .item .grow { flex: 1; }
+  .set .item small { display: block; font-size: 11px; color: var(--muted-fg); }
+  .set .glabel { font-size: 11px; font-weight: 600; color: var(--subtle-fg); padding: 8px 12px 0; }
+  .switch { width: 30px; height: 18px; border-radius: 9px; background: var(--accent-strong); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .switch.on { background: var(--success); }
+  .switch.on::after { left: 14px; }
+  .chip { font-size: 11px; padding: 2px 6px; border-radius: 5px; background: var(--accent-strong); margin: 2px 2px 0 0; display: inline-block; }
+
+  /* ---------- notes ---------- */
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .note { border: 1px solid var(--page-line); border-radius: 12px; padding: 16px 18px; }
+  .note h3 { margin: 0 0 8px; font-size: 14px; }
+  .note ul { margin: 0; padding-left: 18px; color: var(--page-muted); }
+  .note li { margin: 3px 0; }
+  .note code { font: 12px "SF Mono", ui-monospace, Menlo, monospace; color: var(--page-fg); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td { padding: 5px 0; border-top: 1px solid var(--page-line); color: var(--page-muted); vertical-align: top; }
+  td:first-child { color: var(--page-fg); padding-right: 12px; white-space: nowrap; }
+
+  @media (max-width: 420px) {
+    .pop { width: 100%; margin-right: 0; }
+    .desktop { padding: 0 8px 16px; }
+  }
+</style>
+</head>
+<body>
+<!-- icon sprites (lucide-style, 24px grid) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <!-- the DevCafe cup, same paths as the tray icon -->
+  <symbol id="cup" viewBox="3.5 1.5 29 29"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 15.5H24.5V21A8 8 0 0 1 16.5 29H13.5A8 8 0 0 1 5.5 21Z" stroke-width="2.4"/><path d="M24.5 17.8H26.8A3.4 3.4 0 0 1 26.8 24.6H24" stroke-width="2.4"/><path d="M10.5 18.8L13.3 21.2L10.5 23.6" stroke-width="2"/><path d="M15.3 23.8H19" stroke-width="2"/></g></symbol>
+  <symbol id="cup-steam" viewBox="3.5 1.5 29 29"><use href="#cup"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 12q-.6-1.8 0-3.5t0-3.5"/><path d="M15 12q-.6-2.2 0-4.4t0-4.4"/><path d="M20 12q-.6-1.8 0-3.5t0-3.5"/></g></symbol>
+</svg>
+
+<div class="page">
+  <header>
+    <h1>DevCafe — popover design</h1>
+    <p>Menu bar popover at its real size (360 × 480, 12px radius, native <code>popover</code> vibrancy). Built from shadcn/ui primitives, restyled to read like a native macOS menu bar extra. Hover the rows to see their actions.</p>
+  </header>
+
+  <h2 class="section">Main states</h2>
+  <div class="frames" id="frames"></div>
+
+  <h2 class="section">Secondary states</h2>
+  <div class="frames" id="frames2"></div>
+
+  <h2 class="section">Spec</h2>
+  <div class="notes">
+    <div class="note">
+      <h3>Layout</h3>
+      <table>
+        <tr><td>Window</td><td>360 × 480, radius 12, no decorations, opens under the tray icon</td></tr>
+        <tr><td>Header</td><td>16px side padding, 30px logo tile, title + live status line</td></tr>
+        <tr><td>Rows</td><td>~48px, 8px radius, inset 6px from edges (like native menus)</td></tr>
+        <tr><td>Footer</td><td>Last scan time + shortcut hint, hairline top border</td></tr>
+        <tr><td>Separators</td><td>0.5px hairlines, never full-strength borders</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <h3>Type &amp; color</h3>
+      <table>
+        <tr><td>Font</td><td>System (SF Pro) 13px body, 11–11.5px secondary; SF Mono for ports, PIDs</td></tr>
+        <tr><td>Weights</td><td>600 titles, 500 names, 400 meta — no bold</td></tr>
+        <tr><td>Text</td><td>Label / secondary / tertiary opacity steps, like AppKit</td></tr>
+        <tr><td>Accent</td><td>Green only for "running", red only for kill. Everything else neutral</td></tr>
+        <tr><td>Background</td><td>Transparent — let the vibrancy show; tint only hovered rows</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <h3>shadcn/ui mapping</h3>
+      <ul>
+        <li><code>Button</code> — <code>ghost</code> + <code>size="icon"</code> for header &amp; row actions, <code>destructive</code> for confirm</li>
+        <li><code>ScrollArea</code> — server list</li>
+        <li><code>Tooltip</code> — on every icon button (Open, Copy URL, Kill)</li>
+        <li><code>Badge</code> (<code>secondary</code>) — port pill</li>
+        <li><code>Separator</code> — hairlines</li>
+        <li><code>Kbd</code> — shortcut hints</li>
+        <li><code>Switch</code> — settings toggles</li>
+        <li><code>Sonner</code> toast — confirms each kill ("Killed :5173")</li>
+        <li>Skip <code>AlertDialog</code>: confirm kills inline, a modal inside a popover feels heavy</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>Behavior</h3>
+      <ul>
+        <li>Rows show the port pill at rest; on hover it swaps for Open / Copy / Kill</li>
+        <li>Kill asks once inline; <kbd style="background:var(--page-line)">⌥</kbd>-click kills without asking</li>
+        <li>"Stop all" uses the same inline confirm on the section header</li>
+        <li>Auto-rescan every few seconds while open; <code>⌘R</code> forces it</li>
+        <li><code>Esc</code> or clicking outside closes the popover</li>
+        <li>Tray icon steams while the list is non-empty</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const ic = (id, extra = "") => `<svg class="icon" ${extra}><use href="#i-${id}"/></svg>`;
+
+const servers = [
+  { fw: "vite", letter: "V", name: "devcafe", cmd: "vite", port: 1420, pid: 48213, up: "12m" },
+  { fw: "next", letter: "N", name: "dashboard", cmd: "next dev", port: 3000, pid: 39102, up: "2h 4m" },
+  { fw: "bun", letter: "B", name: "api", cmd: "bun --watch", port: 8080, pid: 51877, up: "34m" },
+  { fw: "sb", letter: "S", name: "design-system", cmd: "storybook", port: 6006, pid: 22014, up: "1d 3h" },
+];
+
+function row(s, state = "") {
+  if (state === "confirm") {
+    return `<div class="row confirm">
+      <div class="fw ${s.fw}">${s.letter}</div>
+      <div class="meta"><div class="name">Kill <span class="mono" style="color:inherit">:${s.port}</span>?</div>
+      <div class="info">${s.name} · ${s.cmd} · pid ${s.pid}</div></div>
+      <button class="btn ghost">Cancel</button><button class="btn destructive">Kill</button>
+    </div>`;
+  }
+  const info = state === "killing" ? "Stopping…" : `<span class="mono">localhost:${s.port}</span> · pid ${s.pid} · ${s.up}`;
+  return `<div class="row ${state === "hover" ? "is-hover" : ""} ${state === "killing" ? "killing" : ""}">
+    <div class="fw ${s.fw}">${s.letter}</div>
+    <div class="meta"><div class="name">${s.name} <span>${s.cmd}</span></div><div class="info">${info}</div></div>
+    <span class="port mono">${s.port}</span>
+    <div class="actions">
+      <button class="ibtn" title="Open in browser">${ic("open")}</button>
+      <button class="ibtn" title="Copy URL">${ic("copy")}</button>
+      <button class="ibtn danger" title="Kill">${ic("stop")}</button>
+    </div>
+  </div>`;
+}
+
+function header({ count, back }) {
+  if (back) {
+    return `<div class="p-head">
+      <button class="ibtn">${ic("back")}</button>
+      <div class="grow"><div class="title">Settings</div></div>
+    </div>`;
+  }
+  const status = count
+    ? `<span class="dot"></span>${count} server${count > 1 ? "s" : ""} brewing`
+    : `<span class="dot off"></span>Nothing brewing`;
+  return `<div class="p-head">
+    <div class="logo"><svg><use href="#${count ? "cup-steam" : "cup"}"/></svg></div>
+    <div class="grow"><div class="title">DevCafe</div><div class="sub">${status}</div></div>
+    <button class="ibtn" title="Rescan (⌘R)">${ic("refresh")}</button>
+    <button class="ibtn" title="Settings (⌘,)">${ic("settings")}</button>
+  </div>`;
+}
+
+const footer = (left = "Scanned 2s ago") => `<div class="p-foot">
+  <span>${left}</span><span class="grow"></span>
+  <kbd>⌘R</kbd><span>rescan</span><span style="width:6px"></span><kbd>⌘Q</kbd><span>quit</span>
+</div>`;
+
+function popover(theme, body) {
+  return `<div class="pop t-${theme}">${body}</div>`;
+}
+
+function desktop(theme, body, steaming = true) {
+  return `<div class="desktop ${theme}">
+    <div class="menubar">
+      <span class="extra on"><svg><use href="#${steaming ? "cup-steam" : "cup"}"/></svg></span>
+      <span>Fri 2 Oct&nbsp;&nbsp;9:41</span>
+    </div>
+    ${popover(theme, body)}
+  </div>`;
+}
+
+const listBody = (rows, sectionRight = `<button class="tbtn">Stop all</button>`) => `
+  ${header({ count: servers.length })}
+  <div class="sep"></div>
+  <div class="p-section"><span class="label">RUNNING · ${servers.length}</span>${sectionRight}</div>
+  <div class="list">${rows}</div>
+  ${footer()}`;
+
+const frames = [
+  ["dark", "Running — dark", "Default view. Port pill at rest, actions on hover (row 2).",
+    listBody(servers.map((s, i) => row(s, i === 1 ? "hover" : "")).join(""))],
+  ["light", "Running — light", "Same view in light mode; tokens swap, layout doesn't.",
+    listBody(servers.map((s, i) => row(s, i === 1 ? "hover" : "")).join(""))],
+];
+
+const frames2 = [
+  ["dark", "Kill confirm + toast", "Inline confirm replaces the row. After a kill, a toast confirms it.",
+    `${listBody(row(servers[0]) + row(servers[1], "confirm") + row(servers[2], "killing") + row(servers[3]))}
+     <div class="toast"><span class="ok">${ic("check")}</span><span class="grow">Killed <span class="mono">:5173</span> (vite)</span></div>`],
+  ["dark", "Empty", "No servers found. Tray icon stops steaming.",
+    `${header({ count: 0 })}<div class="sep"></div>
+     <div class="empty"><svg><use href="#cup"/></svg><h3>Nothing brewing</h3>
+     <p>No dev servers are listening on your machine right now.</p>
+     <button class="btn secondary">Scan again</button></div>${footer()}`, false],
+  ["light", "Settings", "Opened from the sliders icon. Native-style grouped list.",
+    `${header({ back: true })}<div class="sep"></div>
+     <div class="set">
+       <div class="glabel">GENERAL</div>
+       <div class="group">
+         <div class="item"><div class="grow">Launch at login</div><span class="switch on"></span></div>
+         <div class="item"><div class="grow">Confirm before killing<small>Hold ⌥ to skip</small></div><span class="switch on"></span></div>
+         <div class="item"><div class="grow">Animate menu bar steam</div><span class="switch on"></span></div>
+       </div>
+       <div class="glabel">SCANNING</div>
+       <div class="group">
+         <div class="item"><div class="grow">Rescan interval</div><span class="mono" style="color:var(--muted-fg)">5s</span></div>
+         <div class="item"><div class="grow">Watched ports
+           <small><span class="chip mono">3000–3010</span><span class="chip mono">5173</span><span class="chip mono">1420</span><span class="chip mono">8080</span><span class="chip mono">+ add</span></small></div></div>
+       </div>
+     </div>${footer("DevCafe 0.1.0")}`],
+];
+
+const render = (list, el) => document.getElementById(el).innerHTML = list.map(([t, title, cap, body, steam]) =>
+  `<figure class="frame-wrap">${desktop(t, body, steam !== false)}<figcaption><b>${title}</b> — ${cap}</figcaption></figure>`).join("");
+render(frames, "frames");
+render(frames2, "frames2");
+</script>
+</body>
+</html>
