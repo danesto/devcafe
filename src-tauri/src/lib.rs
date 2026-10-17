@@ -3,7 +3,11 @@ use std::process::Command;
 use std::thread::sleep;
 use std::time::Duration;
 
-#[derive(serde::Serialize)]
+use tauri::{AppHandle, Emitter};
+
+const SCAN_INTERVAL: Duration = Duration::from_secs(2);
+
+#[derive(serde::Serialize, PartialEq)]
 struct ListeningPort {
     pid: u32,
     command: String,
@@ -14,6 +18,12 @@ struct ListeningPort {
 /// happens in the frontend (src/features/servers/classify-port.ts).
 #[tauri::command]
 async fn list_listening_ports() -> Result<Vec<ListeningPort>, String> {
+    scan_listening_ports()
+}
+
+/// Runs lsof once and parses the result. Plain function (not a command) so the
+/// background watcher can call it too.
+fn scan_listening_ports() -> Result<Vec<ListeningPort>, String> {
     // -Fpcn: machine-readable output, one field per line (p = pid, c = command, n = address)
     // +c 0:  don't truncate command names to 9 characters
     let output = Command::new("lsof")
@@ -50,6 +60,9 @@ async fn list_listening_ports() -> Result<Vec<ListeningPort>, String> {
             _ => {}
         }
     }
+
+    // Same set of ports → same order, so two scans can be compared with `==`.
+    listening_ports.sort_by_key(|listening_port| (listening_port.port, listening_port.pid));
 
     Ok(listening_ports)
 }
@@ -96,10 +109,32 @@ async fn kill_process(pid: u32) -> Result<(), String> {
     .map_err(|error| error.to_string())?
 }
 
+/// Scans forever on its own thread and emits `listening-ports-changed`
+/// to the frontend only when the result differs from the previous scan.
+fn watch_listening_ports(app: AppHandle) {
+    let mut previous_ports: Vec<ListeningPort> = Vec::new();
+
+    loop {
+        if let Ok(ports) = scan_listening_ports() {
+            if ports != previous_ports {
+                let _ = app.emit("listening-ports-changed", &ports);
+                previous_ports = ports;
+            }
+        }
+
+        sleep(SCAN_INTERVAL);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let app_handle = app.handle().clone();
+            std::thread::spawn(move || watch_listening_ports(app_handle));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![list_listening_ports, kill_process])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

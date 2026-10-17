@@ -12,8 +12,12 @@ export function useListeningPorts() {
 
   const rescan = useCallback(async () => {
     try {
-      const listeningPorts = await invoke<ListeningPort[]>("list_listening_ports");
+      const listeningPorts = await invoke<ListeningPort[]>(
+        "list_listening_ports",
+      );
+
       setPorts(listeningPorts.map(classifyPort));
+
       setError(undefined);
     } catch (scanError) {
       setError(String(scanError));
@@ -27,15 +31,19 @@ export function useListeningPorts() {
       try {
         // Resolves once the process has exited (see kill_process in lib.rs).
         await invoke("kill_process", { pid });
+
         setError(undefined);
       } catch (killError) {
         setError(String(killError));
       } finally {
         setKillingPids((current) => {
           const next = new Set(current);
+
           next.delete(pid);
+
           return next;
         });
+
         await rescan();
       }
     },

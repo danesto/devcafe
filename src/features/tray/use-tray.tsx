@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import idleIconUrl from "../../assets/tray/coffee-idleTemplate@2x.png";
 import steamIconUrl from "../../assets/tray/coffee-steam-0Template@2x.png";
 import { getCurrentWindow, PhysicalPosition } from "@tauri-apps/api/window";
+import { hidePopover, wasJustHidden } from "./popover-window";
 
 async function loadIcon(url: string) {
   return new Uint8Array(await (await fetch(url)).arrayBuffer());
@@ -38,10 +39,15 @@ export function useTray(serversRunning: boolean) {
             return;
           }
 
+          // The click already closed it via blur — don't reopen it.
+          if (wasJustHidden()) {
+            return;
+          }
+
           const window = getCurrentWindow();
 
           if (await window.isVisible()) {
-            return window.hide();
+            return hidePopover();
           }
           const { width } = await window.outerSize();
 

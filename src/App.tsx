@@ -13,6 +13,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useTrayMenu } from "@/features/menu/use-menu";
 import { ServersEmpty } from "@/features/servers/components/servers-empty";
 import { useListeningPorts } from "@/features/servers/use-listening-ports";
+import { useCloseOnBlur } from "@/features/tray/use-close-on-blur";
 import { useTray } from "@/features/tray/use-tray";
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
 
   const tray = useTray(serverCount > 0);
   const menu = useTrayMenu();
+  useCloseOnBlur();
 
   // Both are created asynchronously, so attach the menu once both exist.
   useEffect(() => {
