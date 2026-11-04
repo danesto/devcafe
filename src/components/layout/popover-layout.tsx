@@ -43,8 +43,8 @@ export function PopoverFooter({ className, ...props }: ComponentProps<"footer">)
 /** Small uppercase label above a group of rows, with an optional action on the right. */
 export function PopoverSection({ title, action }: { title: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex h-8 items-center justify-between px-2.5 pt-1">
-      <span className="text-2xs font-semibold tracking-wide text-tertiary-foreground uppercase">
+    <div className="flex h-9 items-center justify-between px-2.5 pt-1.5">
+      <span className="text-xs font-semibold tracking-wide text-tertiary-foreground uppercase">
         {title}
       </span>
       {action}

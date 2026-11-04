@@ -32,6 +32,11 @@ const rules: Rule[] = [
   },
   { match: /^Code Helper/, kind: "system", label: "VS Code" },
   { match: /^figma_agent$/, kind: "system", label: "Figma" },
+  {
+    match: /^(jetbrains-toolbox|rustrover|idea|webstorm|pycharm|goland|clion|phpstorm)$/,
+    kind: "system",
+    label: "JetBrains",
+  },
 ];
 
 export function classifyPort(listeningPort: ListeningPort): ClassifiedPort {
