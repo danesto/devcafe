@@ -3,13 +3,34 @@ export type ListeningPort = {
   pid: number;
   command: string;
   port: number;
+  details: ProcessDetails;
+};
+
+/** Looked up once per process in Rust (see look_up_process_details in lib.rs). */
+export type ProcessDetails = {
+  /** Full command with arguments, e.g. "node /…/node_modules/.bin/next dev". */
+  commandLine: string;
+  /** Folder the process was started from. */
+  workingDirectory: string | null;
+  /** "name" from the project's package.json, otherwise the project folder's name. */
+  projectName: string | null;
 };
 
 export type ProcessKind = "dev-server" | "database" | "container" | "system" | "other";
 
+/** The small colored square at the start of a row. */
+export type Tile = {
+  letter: string;
+  /** Background and text color classes. */
+  className: string;
+};
+
 /** A listening port with what we know about the process behind it. */
 export type ClassifiedPort = ListeningPort & {
   kind: ProcessKind;
-  /** Display name, e.g. "Node", "PostgreSQL", "Docker". */
+  /** Display name of the program, e.g. "Node", "PostgreSQL", "Docker". */
   label: string;
+  /** Framework read from the command line, e.g. "Next.js". Dev servers only. */
+  framework: string | undefined;
+  tile: Tile;
 };

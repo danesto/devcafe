@@ -1,10 +1,11 @@
-import { CircleStop } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { CircleStop, Copy, ExternalLink } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { cn } from "@/lib/utils";
 import type { ClassifiedPort } from "../types";
 
-// Larger than the header icon buttons: this is the main action, so give it a bigger target.
-const killButtonSize = "size-8 [&_svg:not([class*='size-'])]:size-4.5";
+// Larger than the header icon buttons: these are the main actions, so give them a bigger target.
+const actionButtonSize = "size-8 [&_svg:not([class*='size-'])]:size-4.5";
 
 type PortRowProps = {
   port: ClassifiedPort;
@@ -12,36 +13,88 @@ type PortRowProps = {
   onKill: (pid: number) => void;
 };
 
-// TODO: temporary plain row until the real design from design/popup.html is built.
 export function PortRow({ port, killing, onKill }: PortRowProps) {
+  const { projectName, workingDirectory } = port.details;
+  const url = `http://localhost:${port.port}`;
+  // Databases speak their own protocol, not HTTP, so there is nothing to open in a browser.
+  const servesHttp = port.kind === "dev-server" || port.kind === "container";
+
+  // "dashboard  Next.js" when we know the project, otherwise "Node" or "Next.js" on its own.
+  const title = projectName ?? port.framework ?? port.label;
+  const subtitle = projectName ? (port.framework ?? port.label) : undefined;
+
   return (
     <li
-      className="flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 py-1 text-sm hover:bg-accent data-[killing=true]:opacity-45"
+      className="group flex min-h-12 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-accent data-[killing=true]:opacity-45"
       data-killing={killing}
     >
-      <span className="font-medium">{port.label}</span>
-      <span className="flex-1 truncate text-muted-foreground">{port.command}</span>
-      <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-xs">:{port.port}</span>
-      {port.kind === "container" ? (
-        // Not `disabled`: disabled buttons get no hover, so the tooltip would never show.
-        <IconButton
-          label="Stop containers from Docker — killing this quits Docker itself"
-          aria-disabled
-          className={cn(killButtonSize, "opacity-40 hover:bg-transparent")}
-        >
-          <CircleStop />
-        </IconButton>
-      ) : (
-        <IconButton
-          label="Kill"
-          tone="destructive"
-          className={killButtonSize}
-          disabled={killing}
-          onClick={() => onKill(port.pid)}
-        >
-          <CircleStop />
-        </IconButton>
-      )}
+      <span
+        className={cn(
+          "grid size-7 flex-none place-items-center rounded-[7px] text-xs font-bold",
+          port.tile.className,
+        )}
+      >
+        {port.tile.letter}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium" title={workingDirectory ?? undefined}>
+          {title}
+          {subtitle && <span className="ml-1.5 font-normal text-muted-foreground">{subtitle}</span>}
+        </div>
+        <div className="truncate text-2xs text-muted-foreground">
+          {killing ? (
+            <span className="text-destructive">Stopping…</span>
+          ) : (
+            <>
+              <span className="font-mono">localhost:{port.port}</span> · pid {port.pid}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* At rest: the port. On hover (or keyboard focus inside the row): the actions. */}
+      <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-xs group-focus-within:hidden group-hover:hidden">
+        :{port.port}
+      </span>
+
+      <div className="hidden items-center gap-0.5 group-focus-within:flex group-hover:flex">
+        {servesHttp && (
+          <>
+            <IconButton label="Open in browser" className={actionButtonSize} onClick={() => openUrl(url)}>
+              <ExternalLink />
+            </IconButton>
+            <IconButton
+              label="Copy URL"
+              className={actionButtonSize}
+              onClick={() => navigator.clipboard.writeText(url)}
+            >
+              <Copy />
+            </IconButton>
+          </>
+        )}
+
+        {port.kind === "container" ? (
+          // Not `disabled`: disabled buttons get no hover, so the tooltip would never show.
+          <IconButton
+            label="Stop containers from Docker — killing this quits Docker itself"
+            aria-disabled
+            className={cn(actionButtonSize, "opacity-40 hover:bg-transparent")}
+          >
+            <CircleStop />
+          </IconButton>
+        ) : (
+          <IconButton
+            label="Kill"
+            tone="destructive"
+            className={actionButtonSize}
+            disabled={killing}
+            onClick={() => onKill(port.pid)}
+          >
+            <CircleStop />
+          </IconButton>
+        )}
+      </div>
     </li>
   );
 }

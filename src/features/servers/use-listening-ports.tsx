@@ -1,9 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
 import { classifyPort } from "./classify-port";
 import type { ClassifiedPort, ListeningPort } from "./types";
 
-/** Scans listening ports once on mount; call `rescan` to refresh. */
+/** Listening ports, kept up to date by the Rust watcher; `rescan` forces a fresh scan. */
 export function useListeningPorts() {
   const [ports, setPorts] = useState<ClassifiedPort[]>([]);
   const [error, setError] = useState<string>();
@@ -50,9 +51,27 @@ export function useListeningPorts() {
     [rescan],
   );
 
+  // Full scan once on mount; after that the Rust watcher pushes changes.
   useEffect(() => {
     rescan();
   }, [rescan]);
+
+  // Rust scans in the background and emits only when the list changes
+  // (see watch_listening_ports in lib.rs).
+  useEffect(() => {
+    const stopListening = listen<ListeningPort[]>(
+      "listening-ports-changed",
+      (event) => {
+        setPorts(event.payload.map(classifyPort));
+        setError(undefined);
+      },
+    );
+
+    return () => {
+      // listen() resolves to the unsubscribe function, so wait for it before calling it.
+      stopListening.then((stop) => stop());
+    };
+  }, []);
 
   return { ports, error, killingPids, rescan, killProcess };
 }
