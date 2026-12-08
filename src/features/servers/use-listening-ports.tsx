@@ -25,17 +25,18 @@ export function useListeningPorts() {
     }
   }, []);
 
+  /** Resolves once the process has exited, with an error message if killing it failed. */
   const killProcess = useCallback(
-    async (pid: number) => {
+    async (pid: number): Promise<string | undefined> => {
       setKillingPids((current) => new Set(current).add(pid));
 
       try {
-        // Resolves once the process has exited (see kill_process in lib.rs).
+        // Resolves once the process has exited (see servers/commands.rs).
         await invoke("kill_process", { pid });
 
-        setError(undefined);
+        return undefined;
       } catch (killError) {
-        setError(String(killError));
+        return String(killError);
       } finally {
         setKillingPids((current) => {
           const next = new Set(current);

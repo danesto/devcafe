@@ -3,12 +3,13 @@ import { useState } from "react";
 import { PopoverSection } from "@/components/layout/popover-layout";
 import { cn } from "@/lib/utils";
 import type { PortGroup } from "../group-ports";
+import type { ClassifiedPort } from "../types";
 import { PortRow } from "./port-row";
 
 type PortSectionProps = {
   group: PortGroup;
   killingPids: Set<number>;
-  onKill: (pid: number) => void;
+  onKill: (port: ClassifiedPort) => void;
 };
 
 export function PortSection({ group, killingPids, onKill }: PortSectionProps) {

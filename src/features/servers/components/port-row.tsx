@@ -1,8 +1,12 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { CircleStop, Copy, ExternalLink } from "lucide-react";
+import { type MouseEvent, useState } from "react";
 import { IconButton } from "@/components/icon-button";
 import { cn } from "@/lib/utils";
+import { describePort } from "../describe-port";
 import type { ClassifiedPort } from "../types";
+import { ConfirmKillRow } from "./confirm-kill-row";
+import { ProcessTile } from "./process-tile";
 
 // Larger than the header icon buttons: these are the main actions, so give them a bigger target.
 const actionButtonSize = "size-8 [&_svg:not([class*='size-'])]:size-4.5";
@@ -10,36 +14,44 @@ const actionButtonSize = "size-8 [&_svg:not([class*='size-'])]:size-4.5";
 type PortRowProps = {
   port: ClassifiedPort;
   killing: boolean;
-  onKill: (pid: number) => void;
+  onKill: (port: ClassifiedPort) => void;
 };
 
 export function PortRow({ port, killing, onKill }: PortRowProps) {
-  const { projectName, workingDirectory } = port.details;
+  const [confirming, setConfirming] = useState(false);
+  const { title, subtitle } = describePort(port);
   const { launcher } = port;
   const url = `http://localhost:${port.port}`;
   // Databases speak their own protocol, not HTTP, so there is nothing to open in a browser.
   const servesHttp = port.kind === "dev-server" || port.kind === "container";
 
-  // "dashboard  Next.js" when we know the project, otherwise "Node" or "Next.js" on its own.
-  const title = projectName ?? port.framework ?? port.label;
-  const subtitle = projectName ? (port.framework ?? port.label) : undefined;
+  function kill() {
+    setConfirming(false);
+    onKill(port);
+  }
+
+  function handleKillClick(event: MouseEvent) {
+    // ⌥-click skips the confirmation, like Option-clicking in Finder skips dialogs.
+    if (event.altKey) {
+      kill();
+    } else {
+      setConfirming(true);
+    }
+  }
+
+  if (confirming) {
+    return <ConfirmKillRow port={port} onConfirm={kill} onCancel={() => setConfirming(false)} />;
+  }
 
   return (
     <li
       className="group flex min-h-12 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-accent data-[killing=true]:opacity-45"
       data-killing={killing}
     >
-      <span
-        className={cn(
-          "grid size-7 flex-none place-items-center rounded-[7px] text-xs font-bold",
-          port.tile.className,
-        )}
-      >
-        {port.tile.letter}
-      </span>
+      <ProcessTile tile={port.tile} />
 
       <div className="min-w-0 flex-1">
-        <div className="truncate font-medium" title={workingDirectory ?? undefined}>
+        <div className="truncate font-medium" title={port.details.workingDirectory ?? undefined}>
           {title}
           {subtitle && <span className="ml-1.5 font-normal text-muted-foreground">{subtitle}</span>}
           {launcher?.isAgent && (
@@ -93,10 +105,11 @@ export function PortRow({ port, killing, onKill }: PortRowProps) {
         ) : (
           <IconButton
             label="Kill"
+            shortcut="⌥ skips confirm"
             tone="destructive"
             className={actionButtonSize}
             disabled={killing}
-            onClick={() => onKill(port.pid)}
+            onClick={handleKillClick}
           >
             <CircleStop />
           </IconButton>
