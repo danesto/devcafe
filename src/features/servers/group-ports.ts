@@ -13,6 +13,7 @@ const groupDefinitions: Omit<PortGroup, "ports">[] = [
   { kind: "dev-server", title: "Dev servers", collapsible: false },
   { kind: "container", title: "Containers", collapsible: false },
   { kind: "database", title: "Databases", collapsible: false },
+  { kind: "agent", title: "Agent sessions", collapsible: false },
   { kind: "other", title: "Other", collapsible: true },
 ];
 

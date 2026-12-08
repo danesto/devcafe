@@ -96,6 +96,22 @@ const rules: Rule[] = [
     tile: { letter: "C", className: "bg-[#2e7d6b] text-white" },
   },
 
+  // Coding agents open a local port of their own (IDE integration). This is the agent
+  // session itself; servers it starts are separate processes and show as dev servers.
+  {
+    match: /^claude$/,
+    kind: "agent",
+    label: "Claude Code",
+    tile: { letter: "C", className: "bg-[#d97757] text-white" },
+  },
+  {
+    match: /^codex$/,
+    kind: "agent",
+    label: "Codex",
+    tile: { letter: "C", className: "bg-[#111] text-white ring-[0.5px] ring-white/25 ring-inset" },
+  },
+  { match: /^(opencode|gemini|aider)$/, kind: "agent", label: "Coding agent" },
+
   // macOS and app internals — never something you'd want to kill
   {
     match: /^(ControlCenter|rapportd|launchd|mDNSResponder|sharingd|AirPlayXPCHelper)$/,
@@ -119,8 +135,21 @@ function neutralTile(name: string): Tile {
   };
 }
 
+/** "claude" from "claude --resume", "node" from "/usr/local/bin/node server.js". */
+function startedAs(commandLine: string) {
+  const program = commandLine.split(" ")[0] ?? "";
+
+  return program.split("/").pop() ?? "";
+}
+
 export function classifyPort(listeningPort: ListeningPort): ClassifiedPort {
-  const rule = rules.find((candidate) => candidate.match.test(listeningPort.command));
+  // lsof names a process after its executable file, ps after the name it was started with.
+  // They differ for symlinked tools: Claude Code's `claude` points to a file named after its
+  // version (~/.local/share/claude/versions/2.1.339), so lsof reports "2.1.339". Check both.
+  const programName = startedAs(listeningPort.details.commandLine);
+  const rule = rules.find(
+    (candidate) => candidate.match.test(listeningPort.command) || candidate.match.test(programName),
+  );
   const kind = rule?.kind ?? "other";
   const label = rule?.label ?? listeningPort.command;
 

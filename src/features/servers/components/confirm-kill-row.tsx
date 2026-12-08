@@ -34,7 +34,11 @@ export function ConfirmKillRow({ port, onConfirm, onCancel }: ConfirmKillRowProp
           Kill <span className="font-mono">:{port.port}</span>?
         </div>
         <div className="truncate text-2xs text-muted-foreground">
-          {[title, subtitle, `pid ${port.pid}`].filter(Boolean).join(" · ")}
+          {port.kind === "agent" ? (
+            <span className="text-destructive">Ends this {port.label} session</span>
+          ) : (
+            [title, subtitle, `pid ${port.pid}`].filter(Boolean).join(" · ")
+          )}
         </div>
       </div>
 

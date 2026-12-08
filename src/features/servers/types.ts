@@ -18,7 +18,7 @@ export type ProcessDetails = {
   parentNames: string[];
 };
 
-export type ProcessKind = "dev-server" | "database" | "container" | "system" | "other";
+export type ProcessKind = "dev-server" | "database" | "container" | "agent" | "system" | "other";
 
 /** The small colored square at the start of a row. */
 export type Tile = {
