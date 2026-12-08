@@ -14,6 +14,8 @@ export type ProcessDetails = {
   workingDirectory: string | null;
   /** "name" from the project's package.json, otherwise the project folder's name. */
   projectName: string | null;
+  /** Names of the processes that started this one, nearest first, e.g. ["zsh", "claude", "ghostty"]. */
+  parentNames: string[];
 };
 
 export type ProcessKind = "dev-server" | "database" | "container" | "system" | "other";
@@ -25,6 +27,13 @@ export type Tile = {
   className: string;
 };
 
+/** The agent, editor or terminal a process was started from. */
+export type Launcher = {
+  name: string;
+  /** Coding agents get a badge: they are the ones that leave servers running. */
+  isAgent: boolean;
+};
+
 /** A listening port with what we know about the process behind it. */
 export type ClassifiedPort = ListeningPort & {
   kind: ProcessKind;
@@ -33,4 +42,5 @@ export type ClassifiedPort = ListeningPort & {
   /** Framework read from the command line, e.g. "Next.js". Dev servers only. */
   framework: string | undefined;
   tile: Tile;
+  launcher: Launcher | undefined;
 };

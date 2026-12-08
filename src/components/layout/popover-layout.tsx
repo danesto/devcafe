@@ -22,7 +22,11 @@ export function PopoverHeader({ className, ...props }: ComponentProps<"header">)
 
 export function PopoverBody({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <ScrollArea className={cn("min-h-0 flex-1", className)}>
+    // Radix wraps the content in a `display: table` div (inline style, hence `!`), which grows
+    // to fit its content instead of the popover's width and stops `truncate` from working.
+    <ScrollArea
+      className={cn("min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!", className)}
+    >
       <div className="px-1.5 pb-1.5">{children}</div>
     </ScrollArea>
   );

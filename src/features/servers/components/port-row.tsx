@@ -15,6 +15,7 @@ type PortRowProps = {
 
 export function PortRow({ port, killing, onKill }: PortRowProps) {
   const { projectName, workingDirectory } = port.details;
+  const { launcher } = port;
   const url = `http://localhost:${port.port}`;
   // Databases speak their own protocol, not HTTP, so there is nothing to open in a browser.
   const servesHttp = port.kind === "dev-server" || port.kind === "container";
@@ -41,6 +42,11 @@ export function PortRow({ port, killing, onKill }: PortRowProps) {
         <div className="truncate font-medium" title={workingDirectory ?? undefined}>
           {title}
           {subtitle && <span className="ml-1.5 font-normal text-muted-foreground">{subtitle}</span>}
+          {launcher?.isAgent && (
+            <span className="ml-1.5 rounded-sm bg-[#d97757]/15 px-1 py-px align-[1px] text-2xs font-medium text-[#c15f3c] dark:text-[#e08a6a]">
+              {launcher.name}
+            </span>
+          )}
         </div>
         <div className="truncate text-2xs text-muted-foreground">
           {killing ? (
@@ -48,17 +54,18 @@ export function PortRow({ port, killing, onKill }: PortRowProps) {
           ) : (
             <>
               <span className="font-mono">localhost:{port.port}</span> · pid {port.pid}
+              {launcher && !launcher.isAgent && <> · {launcher.name}</>}
             </>
           )}
         </div>
       </div>
 
       {/* At rest: the port. On hover (or keyboard focus inside the row): the actions. */}
-      <span className="rounded-md bg-secondary px-1.5 py-0.5 font-mono text-xs group-focus-within:hidden group-hover:hidden">
+      <span className="flex-none rounded-md bg-secondary px-1.5 py-0.5 font-mono text-xs group-focus-within:hidden group-hover:hidden">
         :{port.port}
       </span>
 
-      <div className="hidden items-center gap-0.5 group-focus-within:flex group-hover:flex">
+      <div className="hidden flex-none items-center gap-0.5 group-focus-within:flex group-hover:flex">
         {servesHttp && (
           <>
             <IconButton label="Open in browser" className={actionButtonSize} onClick={() => openUrl(url)}>

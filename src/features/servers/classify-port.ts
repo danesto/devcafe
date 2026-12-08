@@ -1,4 +1,5 @@
 import { detectFramework } from "./detect-framework";
+import { detectLauncher } from "./detect-launcher";
 import type { ClassifiedPort, ListeningPort, ProcessKind, Tile } from "./types";
 
 type Rule = { match: RegExp; kind: ProcessKind; label: string; tile?: Tile };
@@ -133,5 +134,6 @@ export function classifyPort(listeningPort: ListeningPort): ClassifiedPort {
     label,
     framework: framework?.name,
     tile: framework?.tile ?? rule?.tile ?? neutralTile(label),
+    launcher: detectLauncher(listeningPort.details.parentNames),
   };
 }
