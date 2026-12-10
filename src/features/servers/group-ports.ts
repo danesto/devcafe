@@ -5,16 +5,20 @@ export type PortGroup = {
   title: string;
   /** Collapsible groups start collapsed. */
   collapsible: boolean;
+  /** Shows "Stop all" in the header. */
+  stoppable: boolean;
   ports: ClassifiedPort[];
 };
 
 // Display order in the popover. "system" is deliberately missing: it is never shown.
 const groupDefinitions: Omit<PortGroup, "ports">[] = [
-  { kind: "dev-server", title: "Dev servers", collapsible: false },
-  { kind: "container", title: "Containers", collapsible: false },
-  { kind: "database", title: "Databases", collapsible: false },
-  { kind: "agent", title: "Agent sessions", collapsible: false },
-  { kind: "other", title: "Other", collapsible: true },
+  { kind: "dev-server", title: "Dev servers", collapsible: false, stoppable: true },
+  // Containers are stopped from Docker; killing their process would quit Docker itself.
+  { kind: "container", title: "Containers", collapsible: false, stoppable: false },
+  { kind: "database", title: "Databases", collapsible: false, stoppable: true },
+  // Never in bulk: each one is a live agent session.
+  { kind: "agent", title: "Agent sessions", collapsible: false, stoppable: false },
+  { kind: "other", title: "Other", collapsible: true, stoppable: false },
 ];
 
 /** Things the user started while developing — these drive the header count and the steaming tray icon. */

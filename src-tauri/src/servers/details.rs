@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 use std::process::Command;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::servers::project::find_project_name;
 use crate::shell::read_output;
@@ -21,6 +22,9 @@ pub struct ProcessDetails {
     working_directory: Option<String>,
     /// "name" from the project's package.json, otherwise the project folder's name.
     project_name: Option<String>,
+    /// When the process started, in seconds since 1970 (Unix time). The frontend
+    /// turns it into "2h 4m"; storing the start, not the age, keeps the cache valid.
+    started_at: Option<u64>,
     /// Names of the processes that started this one, nearest first,
     /// e.g. ["zsh", "claude", "zsh", "ghostty"].
     parent_names: Vec<String>,
@@ -52,12 +56,45 @@ pub fn look_up_process_details(pid: u32) -> ProcessDetails {
         None => None,
     };
 
+    // etime = elapsed time since the process started, e.g. "02:04:31".
+    let started_at = read_output(Command::new("ps").args(["-o", "etime=", "-p", &pid_text]))
+        .and_then(|text| parse_elapsed_time(&text))
+        .and_then(|elapsed_seconds| seconds_since_epoch().checked_sub(elapsed_seconds));
+
     ProcessDetails {
         command_line,
         working_directory,
         project_name,
+        started_at,
         parent_names: look_up_parent_names(pid),
     }
+}
+
+/// Turns `ps` elapsed time into seconds. It comes in three shapes:
+/// "12:34" (mm:ss), "01:12:34" (hh:mm:ss) and "3-01:12:34" (days-hh:mm:ss).
+fn parse_elapsed_time(text: &str) -> Option<u64> {
+    let (days, clock) = match text.split_once('-') {
+        Some((days_text, clock)) => (days_text.parse::<u64>().ok()?, clock),
+        None => (0, text),
+    };
+
+    // Read the clock left to right: each step shifts what we have so far one unit up.
+    // "01:12:34" → 1 → 1 * 60 + 12 = 72 minutes → 72 * 60 + 34 = 4354 seconds.
+    let mut seconds: u64 = 0;
+
+    for part in clock.split(':') {
+        seconds = seconds * 60 + part.parse::<u64>().ok()?;
+    }
+
+    Some(days * 86_400 + seconds)
+}
+
+/// The current time in seconds since 1970 (Unix time), like `Date.now() / 1000` in JS.
+fn seconds_since_epoch() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0)
 }
 
 /// Walks up the process tree: the parent of `pid`, its parent, and so on.

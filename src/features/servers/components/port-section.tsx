@@ -5,14 +5,16 @@ import { cn } from "@/lib/utils";
 import type { PortGroup } from "../group-ports";
 import type { ClassifiedPort } from "../types";
 import { PortRow } from "./port-row";
+import { StopAllHeader } from "./stop-all-header";
 
 type PortSectionProps = {
   group: PortGroup;
   killingPids: Set<number>;
   onKill: (port: ClassifiedPort) => void;
+  onStopAll: (ports: ClassifiedPort[]) => void;
 };
 
-export function PortSection({ group, killingPids, onKill }: PortSectionProps) {
+export function PortSection({ group, killingPids, onKill, onStopAll }: PortSectionProps) {
   const [expanded, setExpanded] = useState(!group.collapsible);
   const title = `${group.title} · ${group.ports.length}`;
 
@@ -30,6 +32,8 @@ export function PortSection({ group, killingPids, onKill }: PortSectionProps) {
           />
           {title}
         </button>
+      ) : group.stoppable && group.ports.length > 1 ? (
+        <StopAllHeader title={title} ports={group.ports} onStopAll={onStopAll} />
       ) : (
         <PopoverSection title={title} />
       )}

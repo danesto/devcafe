@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "devcafe",
+  "productName": "DevCafe",
   "version": "0.1.0",
-  "identifier": "devcafe",
+  "identifier": "com.github.danesto.devcafe",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",

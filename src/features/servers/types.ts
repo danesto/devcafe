@@ -14,6 +14,8 @@ export type ProcessDetails = {
   workingDirectory: string | null;
   /** "name" from the project's package.json, otherwise the project folder's name. */
   projectName: string | null;
+  /** When the process started, in Unix seconds. */
+  startedAt: number | null;
   /** Names of the processes that started this one, nearest first, e.g. ["zsh", "claude", "ghostty"]. */
   parentNames: string[];
 };

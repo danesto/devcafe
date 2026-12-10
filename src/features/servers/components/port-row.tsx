@@ -2,8 +2,11 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { CircleStop, Copy, ExternalLink } from "lucide-react";
 import { type MouseEvent, useState } from "react";
 import { IconButton } from "@/components/icon-button";
+import { useSettings } from "@/features/settings/settings-context";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { describePort } from "../describe-port";
+import { formatUptime } from "../format-uptime";
 import type { ClassifiedPort } from "../types";
 import { ConfirmKillRow } from "./confirm-kill-row";
 import { ProcessTile } from "./process-tile";
@@ -19,8 +22,11 @@ type PortRowProps = {
 
 export function PortRow({ port, killing, onKill }: PortRowProps) {
   const [confirming, setConfirming] = useState(false);
+  const { confirmBeforeKilling } = useSettings();
   const { title, subtitle } = describePort(port);
   const { launcher } = port;
+  const { startedAt } = port.details;
+  const now = useNow(30_000);
   const url = `http://localhost:${port.port}`;
   // Databases speak their own protocol, not HTTP, so there is nothing to open in a browser.
   const servesHttp = port.kind === "dev-server" || port.kind === "container";
@@ -32,7 +38,7 @@ export function PortRow({ port, killing, onKill }: PortRowProps) {
 
   function handleKillClick(event: MouseEvent) {
     // ⌥-click skips the confirmation, like Option-clicking in Finder skips dialogs.
-    if (event.altKey) {
+    if (event.altKey || !confirmBeforeKilling) {
       kill();
     } else {
       setConfirming(true);
@@ -66,6 +72,7 @@ export function PortRow({ port, killing, onKill }: PortRowProps) {
           ) : (
             <>
               <span className="font-mono">localhost:{port.port}</span> · pid {port.pid}
+              {startedAt !== null && <> · {formatUptime(startedAt, now)}</>}
               {launcher && !launcher.isAgent && <> · {launcher.name}</>}
             </>
           )}
@@ -105,7 +112,7 @@ export function PortRow({ port, killing, onKill }: PortRowProps) {
         ) : (
           <IconButton
             label="Kill"
-            shortcut="⌥ skips confirm"
+            shortcut={confirmBeforeKilling ? "⌥ skips confirm" : undefined}
             tone="destructive"
             className={actionButtonSize}
             disabled={killing}

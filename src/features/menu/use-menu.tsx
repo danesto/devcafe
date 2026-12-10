@@ -1,5 +1,6 @@
 import { Menu } from "@tauri-apps/api/menu";
 import { useEffect, useState } from "react";
+import { quitApp } from "@/lib/quit-app";
 
 export function useTrayMenu() {
   const [menu, setMenu] = useState<Menu>();
@@ -13,7 +14,11 @@ export function useTrayMenu() {
         items: [
           {
             id: "quit",
-            text: "Quit",
+            text: "Quit DevCafe",
+            accelerator: "CmdOrCtrl+Q",
+            action: () => {
+              quitApp();
+            },
           },
         ],
       });
