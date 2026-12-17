@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="design/screenshot.png" alt="DevCafe menu bar popover listing dev servers and Claude Code sessions" width="460" />
+  <img src="design/screenshot.png" alt="DevCafe menu bar popover listing dev servers and Claude Code sessions" width="640" />
 </p>
 
 ---
