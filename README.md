@@ -41,17 +41,13 @@ DevCafe sits in your menu bar and answers those questions at a glance.
 
 ## Install
 
-> DevCafe is early. Builds are not signed yet, so macOS will warn you the first time.
+> DevCafe is early and not notarized by Apple yet, so macOS asks you to confirm the first launch. No Terminal needed.
 
 1. Download the latest `.dmg` from [Releases](https://github.com/danesto/devcafe/releases).
-2. Drag **DevCafe** into Applications.
-3. If macOS says **"DevCafe is damaged and can't be opened"**, it isn't. That's how macOS treats unsigned apps downloaded from the internet. Run this once in Terminal, then open it normally:
+2. Drag **DevCafe** into Applications and open it. macOS will say it *could not verify* DevCafe. Click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to DevCafe. Confirm once.
 
-   ```sh
-   xattr -cr /Applications/DevCafe.app
-   ```
-
-   If you see "unidentified developer" instead, **right-click → Open**.
+After that it opens normally. The cup appears in your menu bar.
 
 ## Build from source
 
