@@ -9,7 +9,9 @@
   A tiny macOS menu bar app that shows every dev server running on your Mac, and lets you stop them in one click.
 </p>
 
-<!-- TODO: add a screenshot or GIF of the popover here, e.g. docs/screenshot.png -->
+<p align="center">
+  <img src="design/screenshot.png" alt="DevCafe menu bar popover listing dev servers and Claude Code sessions" width="460" />
+</p>
 
 ---
 
@@ -42,7 +44,13 @@ DevCafe sits in your menu bar and answers those questions at a glance.
 
 1. Download the latest `.dmg` from [Releases](https://github.com/danesto/devcafe/releases).
 2. Drag **DevCafe** into Applications.
-3. The first time, **right-click → Open** (or allow it in *System Settings → Privacy & Security*).
+3. If macOS says **"DevCafe is damaged and can't be opened"**, it isn't. That's how macOS treats unsigned apps downloaded from the internet. Run this once in Terminal, then open it normally:
+
+   ```sh
+   xattr -cr /Applications/DevCafe.app
+   ```
+
+   If you see "unidentified developer" instead, **right-click → Open**.
 
 ## Build from source
 
