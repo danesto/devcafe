@@ -3,6 +3,7 @@
 </p>
 
 <h1 align="center">DevCafe</h1>
+<h2 align="center">Convenient way to manage your active servers and ports</h2>
 
 <p align="center">
   <strong>See what's brewing on your ports.</strong><br />
